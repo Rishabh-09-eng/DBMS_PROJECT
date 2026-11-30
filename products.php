@@ -25,30 +25,28 @@ if (isset($_POST['add_product'])) {
     if (empty($title) || empty($category) || $price <= 0) {
         $error = "Please provide a valid title, category, and positive starting price.";
     } else {
-        mysqli_begin_transaction($conn);
-        try {
-            $stmt = mysqli_prepare($conn, "INSERT INTO products (user_id, title, category, price, description, image, status) VALUES (?, ?, ?, ?, ?, ?, ?)");
-            mysqli_stmt_bind_param($stmt, "issdsss", $user_id, $title, $category, $price, $description, $image, $status);
-            if (!mysqli_stmt_execute($stmt)) {
-                throw new Exception("Failed to insert product: " . mysqli_stmt_error($stmt));
-            }
+        $stmt = mysqli_prepare($conn, "INSERT INTO products (user_id, title, category, price, description, image, status) VALUES (?, ?, ?, ?, ?, ?, ?)");
+        mysqli_stmt_bind_param($stmt, "issdsss", $user_id, $title, $category, $price, $description, $image, $status);
+
+        if (mysqli_stmt_execute($stmt)) {
             $product_id = mysqli_insert_id($conn);
             mysqli_stmt_close($stmt);
 
             $stmtAuc = mysqli_prepare($conn, "INSERT INTO auctions (product_id, starting_price, minimum_increment, start_time, end_time, auction_status) VALUES (?, ?, ?, NOW(), ?, 'active')");
             mysqli_stmt_bind_param($stmtAuc, "idds", $product_id, $price, $min_increment, $end_time);
-            if (!mysqli_stmt_execute($stmtAuc)) {
-                throw new Exception("Failed to create auction: " . mysqli_stmt_error($stmtAuc));
-            }
-            mysqli_stmt_close($stmtAuc);
 
-            mysqli_commit($conn);
-            $_SESSION['success'] = "Product and auction created successfully!";
-            header("Location: manage_products.php");
-            exit();
-        } catch (Exception $e) {
-            mysqli_rollback($conn);
-            $error = $e->getMessage();
+            if (mysqli_stmt_execute($stmtAuc)) {
+                mysqli_stmt_close($stmtAuc);
+                $_SESSION['success'] = "Product and auction created successfully!";
+                header("Location: manage_products.php");
+                exit();
+            } else {
+                $error = "Failed to create auction: " . mysqli_stmt_error($stmtAuc);
+                mysqli_stmt_close($stmtAuc);
+            }
+        } else {
+            $error = "Failed to insert product: " . mysqli_stmt_error($stmt);
+            mysqli_stmt_close($stmt);
         }
     }
 }
@@ -65,13 +63,10 @@ if (isset($_POST['update_product'])) {
     if (empty($title) || empty($category) || $price <= 0) {
         $error = "Please provide valid product details.";
     } else {
-        mysqli_begin_transaction($conn);
-        try {
-            $stmt = mysqli_prepare($conn, "UPDATE products SET title = ?, category = ?, price = ?, description = ?, image = ? WHERE product_id = ? AND user_id = ?");
-            mysqli_stmt_bind_param($stmt, "ssdssii", $title, $category, $price, $description, $image, $product_id, $user_id);
-            if (!mysqli_stmt_execute($stmt)) {
-                throw new Exception("Failed to update product.");
-            }
+        $stmt = mysqli_prepare($conn, "UPDATE products SET title = ?, category = ?, price = ?, description = ?, image = ? WHERE product_id = ? AND user_id = ?");
+        mysqli_stmt_bind_param($stmt, "ssdssii", $title, $category, $price, $description, $image, $product_id, $user_id);
+
+        if (mysqli_stmt_execute($stmt)) {
             mysqli_stmt_close($stmt);
 
             $stmtAuc = mysqli_prepare($conn, "UPDATE auctions SET starting_price = ?, minimum_increment = ? WHERE product_id = ? AND auction_status = 'active'");
@@ -79,13 +74,12 @@ if (isset($_POST['update_product'])) {
             mysqli_stmt_execute($stmtAuc);
             mysqli_stmt_close($stmtAuc);
 
-            mysqli_commit($conn);
             $_SESSION['success'] = "Product updated successfully!";
             header("Location: manage_products.php");
             exit();
-        } catch (Exception $e) {
-            mysqli_rollback($conn);
-            $error = $e->getMessage();
+        } else {
+            $error = "Failed to update product: " . mysqli_stmt_error($stmt);
+            mysqli_stmt_close($stmt);
         }
     }
 }

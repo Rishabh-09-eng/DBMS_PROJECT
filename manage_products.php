@@ -23,32 +23,7 @@ if (isset($_GET['delete'])) {
     }
 }
 
-$sql = "SELECT p.product_id,
-               p.title,
-               p.category,
-               p.price AS prod_price,
-               p.description,
-               a.auction_id,
-               a.starting_price,
-               a.auction_status,
-               COALESCE(MAX(b.bid_amount), a.starting_price) AS current_bid,
-               COUNT(b.bid_id) AS total_bids,
-               ar.result_id,
-               ar.result_status,
-               ar.final_price,
-               o.order_id,
-               o.order_status,
-               w.name AS winner_name
-        FROM products p
-        LEFT JOIN auctions a ON p.product_id = a.product_id
-        LEFT JOIN bids b ON a.auction_id = b.auction_id
-        LEFT JOIN auction_results ar ON a.auction_id = ar.auction_id
-        LEFT JOIN orders o ON ar.result_id = o.result_id
-        LEFT JOIN users w ON ar.winner_id = w.user_id
-        WHERE p.user_id = $user_id
-        GROUP BY p.product_id, a.auction_id
-        ORDER BY p.product_id DESC";
-
+$sql = "SELECT * FROM products WHERE user_id = $user_id ORDER BY product_id DESC";
 $result = mysqli_query($conn, $sql);
 ?>
 <!DOCTYPE html>
@@ -87,38 +62,87 @@ $result = mysqli_query($conn, $sql);
                     <th>Result / Order</th>
                     <th>Actions</th>
                 </tr>
-                <?php while ($row = mysqli_fetch_assoc($result)) { ?>
+                <?php while ($row = mysqli_fetch_assoc($result)) {
+                    $pid = intval($row['product_id']);
+                    $starting_price = $row['price'];
+                    $auction_id = null;
+                    $auction_status = 'active';
+                    $current_bid = $starting_price;
+                    $total_bids = 0;
+                    $result_status = null;
+                    $final_price = 0;
+                    $winner_name = '';
+                    $order_id = null;
+                    $order_status = '';
+
+                    $aucRes = mysqli_query($conn, "SELECT * FROM auctions WHERE product_id = $pid ORDER BY auction_id DESC LIMIT 1");
+                    if ($aucRes && ($auc = mysqli_fetch_assoc($aucRes))) {
+                        $auction_id = intval($auc['auction_id']);
+                        $starting_price = $auc['starting_price'];
+                        $auction_status = $auc['auction_status'];
+                        $current_bid = $starting_price;
+
+                        $bidRes = mysqli_query($conn, "SELECT COUNT(*) AS total_bids, MAX(bid_amount) AS max_bid FROM bids WHERE auction_id = $auction_id");
+                        if ($bidRes && ($bidRow = mysqli_fetch_assoc($bidRes))) {
+                            $total_bids = intval($bidRow['total_bids']);
+                            if ($bidRow['max_bid'] !== null) {
+                                $current_bid = $bidRow['max_bid'];
+                            }
+                        }
+
+                        $resQuery = mysqli_query($conn, "SELECT * FROM auction_results WHERE auction_id = $auction_id LIMIT 1");
+                        if ($resQuery && ($ar = mysqli_fetch_assoc($resQuery))) {
+                            $result_status = $ar['result_status'];
+                            $final_price = $ar['final_price'];
+
+                            if ($result_status === 'sold') {
+                                $winner_id = intval($ar['winner_id']);
+                                $winRes = mysqli_query($conn, "SELECT name FROM users WHERE user_id = $winner_id LIMIT 1");
+                                if ($winRes && ($winRow = mysqli_fetch_assoc($winRes))) {
+                                    $winner_name = $winRow['name'];
+                                }
+
+                                $result_id = intval($ar['result_id']);
+                                $ordRes = mysqli_query($conn, "SELECT order_id, order_status FROM orders WHERE result_id = $result_id LIMIT 1");
+                                if ($ordRes && ($ordRow = mysqli_fetch_assoc($ordRes))) {
+                                    $order_id = intval($ordRow['order_id']);
+                                    $order_status = $ordRow['order_status'];
+                                }
+                            }
+                        }
+                    }
+                    ?>
                     <tr>
                         <td><b><?php echo htmlspecialchars($row['title']); ?></b></td>
                         <td><?php echo htmlspecialchars($row['category']); ?></td>
-                        <td>$<?php echo number_format($row['starting_price'] ?? $row['prod_price'], 2); ?></td>
+                        <td>$<?php echo number_format($starting_price, 2); ?></td>
                         <td>
-                            <b>$<?php echo number_format($row['current_bid'], 2); ?></b> (<?php echo $row['total_bids']; ?> bids)
+                            <b>$<?php echo number_format($current_bid, 2); ?></b> (<?php echo $total_bids; ?> bids)
                         </td>
-                        <td><?php echo htmlspecialchars(ucfirst($row['auction_status'] ?? 'active')); ?></td>
+                        <td><?php echo htmlspecialchars(ucfirst($auction_status)); ?></td>
                         <td>
-                            <?php if ($row['result_status'] === 'sold') { ?>
-                                Sold to <b><?php echo htmlspecialchars($row['winner_name']); ?></b> ($<?php echo number_format($row['final_price'], 2); ?>)
-                                <?php if ($row['order_id']) { ?>
-                                    <br><a href="order_details.php?order_id=<?php echo $row['order_id']; ?>">Order #<?php echo $row['order_id']; ?> (<?php echo htmlspecialchars($row['order_status']); ?>)</a>
+                            <?php if ($result_status === 'sold') { ?>
+                                Sold to <b><?php echo htmlspecialchars($winner_name); ?></b> ($<?php echo number_format($final_price, 2); ?>)
+                                <?php if ($order_id) { ?>
+                                    <br><a href="order_details.php?order_id=<?php echo $order_id; ?>">Order #<?php echo $order_id; ?> (<?php echo htmlspecialchars($order_status); ?>)</a>
                                 <?php } ?>
-                            <?php } elseif ($row['result_status'] === 'unsold') { ?>
+                            <?php } elseif ($result_status === 'unsold') { ?>
                                 Ended Unsold
                             <?php } else { ?>
                                 In progress
                             <?php } ?>
                         </td>
                         <td>
-                            <?php if ($row['auction_id']) { ?>
-                                <a href="bid.php?auction_id=<?php echo $row['auction_id']; ?>">View</a> |
+                            <?php if ($auction_id) { ?>
+                                <a href="bid.php?auction_id=<?php echo $auction_id; ?>">View</a> |
                             <?php } ?>
 
-                            <?php if ($row['auction_status'] === 'active' || empty($row['auction_status'])) { ?>
-                                <a href="products.php?edit=<?php echo $row['product_id']; ?>">Edit</a> |
-                                <a href="end_auction.php?id=<?php echo $row['auction_id'] ?? $row['product_id']; ?>" onclick="return confirm('End this auction now?');">End Auction</a> |
+                            <?php if ($auction_status === 'active') { ?>
+                                <a href="products.php?edit=<?php echo $pid; ?>">Edit</a> |
+                                <a href="end_auction.php?id=<?php echo $auction_id ?? $pid; ?>" onclick="return confirm('End this auction now?');">End Auction</a> |
                             <?php } ?>
 
-                            <a href="manage_products.php?delete=<?php echo $row['product_id']; ?>" onclick="return confirm('Delete this listing?');" class="text-danger">Delete</a>
+                            <a href="manage_products.php?delete=<?php echo $pid; ?>" onclick="return confirm('Delete this listing?');" class="text-danger">Delete</a>
                         </td>
                     </tr>
                 <?php } ?>
