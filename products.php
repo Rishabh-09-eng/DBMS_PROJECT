@@ -51,39 +51,6 @@ if (isset($_POST['add_product'])) {
     }
 }
 
-if (isset($_POST['update_product'])) {
-    $product_id = intval($_POST['product_id']);
-    $title = trim($_POST['title']);
-    $category = trim($_POST['category']);
-    $price = floatval($_POST['price']);
-    $min_increment = floatval($_POST['minimum_increment']);
-    $description = trim($_POST['description']);
-    $image = trim($_POST['image']);
-
-    if (empty($title) || empty($category) || $price <= 0) {
-        $error = "Please provide valid product details.";
-    } else {
-        $stmt = mysqli_prepare($conn, "UPDATE products SET title = ?, category = ?, price = ?, description = ?, image = ? WHERE product_id = ? AND user_id = ?");
-        mysqli_stmt_bind_param($stmt, "ssdssii", $title, $category, $price, $description, $image, $product_id, $user_id);
-
-        if (mysqli_stmt_execute($stmt)) {
-            mysqli_stmt_close($stmt);
-
-            $stmtAuc = mysqli_prepare($conn, "UPDATE auctions SET starting_price = ?, minimum_increment = ? WHERE product_id = ? AND auction_status = 'active'");
-            mysqli_stmt_bind_param($stmtAuc, "ddi", $price, $min_increment, $product_id);
-            mysqli_stmt_execute($stmtAuc);
-            mysqli_stmt_close($stmtAuc);
-
-            $_SESSION['success'] = "Product updated successfully!";
-            header("Location: manage_products.php");
-            exit();
-        } else {
-            $error = "Failed to update product: " . mysqli_stmt_error($stmt);
-            mysqli_stmt_close($stmt);
-        }
-    }
-}
-
 if (isset($_GET['delete'])) {
     $delete_id = intval($_GET['delete']);
     $stmt = mysqli_prepare($conn, "DELETE FROM products WHERE product_id = ? AND user_id = ?");
@@ -94,33 +61,11 @@ if (isset($_GET['delete'])) {
     header("Location: manage_products.php");
     exit();
 }
-
-$edit_product = null;
-$edit_auction = null;
-
-if (isset($_GET['edit'])) {
-    $edit_id = intval($_GET['edit']);
-    $stmt = mysqli_prepare($conn, "SELECT * FROM products WHERE product_id = ? AND user_id = ?");
-    mysqli_stmt_bind_param($stmt, "ii", $edit_id, $user_id);
-    mysqli_stmt_execute($stmt);
-    $res = mysqli_stmt_get_result($stmt);
-    $edit_product = mysqli_fetch_assoc($res);
-    mysqli_stmt_close($stmt);
-
-    if ($edit_product) {
-        $stmtAuc = mysqli_prepare($conn, "SELECT * FROM auctions WHERE product_id = ? ORDER BY auction_id DESC LIMIT 1");
-        mysqli_stmt_bind_param($stmtAuc, "i", $edit_id);
-        mysqli_stmt_execute($stmtAuc);
-        $resAuc = mysqli_stmt_get_result($stmtAuc);
-        $edit_auction = mysqli_fetch_assoc($resAuc);
-        mysqli_stmt_close($stmtAuc);
-    }
-}
 ?>
 <!DOCTYPE html>
 <html>
 <head>
-    <title><?php echo $edit_product ? 'Edit Product' : 'Add Product'; ?> - Online Auction</title>
+    <title>Add Product - Online Auction</title>
     <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -128,19 +73,16 @@ if (isset($_GET['edit'])) {
     <?php include 'includes/navbar.php'; ?>
 
     <div class="container wide">
-        <h2><?php echo $edit_product ? 'Edit Product' : 'Add New Product'; ?></h2>
+        <h2>Add New Product</h2>
 
         <?php if (!empty($error)) { ?>
             <div class="alert-error"><?php echo htmlspecialchars($error); ?></div>
         <?php } ?>
 
-        <form action="products.php" method="POST">
-            <?php if ($edit_product) { ?>
-                <input type="hidden" name="product_id" value="<?php echo $edit_product['product_id']; ?>">
-            <?php } ?>
+        <form action="products.php" method="POST" onsubmit="return confirm('Are you ready to confirm and create this product? Once added, the auction will start immediately and cannot be edited.');">
 
             <label>Product Title</label>
-            <input type="text" name="title" value="<?php echo htmlspecialchars($edit_product['title'] ?? ''); ?>" required>
+            <input type="text" name="title" required>
 
             <div class="form-row">
                 <div>
@@ -150,8 +92,7 @@ if (isset($_GET['edit'])) {
                         <?php
                         $categories = ['Electronics', 'Collectibles', 'Fashion', 'Jewelry & Watches', 'Art & Antiques', 'Vehicles', 'Home & Garden', 'Other'];
                         foreach ($categories as $cat) {
-                            $selected = ($edit_product && $edit_product['category'] === $cat) ? 'selected' : '';
-                            echo "<option value=\"$cat\" $selected>$cat</option>";
+                            echo "<option value=\"$cat\">$cat</option>";
                         }
                         ?>
                     </select>
@@ -159,44 +100,35 @@ if (isset($_GET['edit'])) {
 
                 <div>
                     <label>Starting Price ($)</label>
-                    <input type="number" step="0.01" min="0.01" name="price" value="<?php echo htmlspecialchars($edit_product['price'] ?? '10.00'); ?>" required>
+                    <input type="number" step="0.01" min="0.01" name="price" value="10.00" required>
                 </div>
             </div>
 
             <div class="form-row">
                 <div>
                     <label>Minimum Bid Increment ($)</label>
-                    <input type="number" step="0.01" min="0.50" name="minimum_increment" value="<?php echo htmlspecialchars($edit_auction['minimum_increment'] ?? '5.00'); ?>" required>
+                    <input type="number" step="0.01" min="0.50" name="minimum_increment" value="5.00" required>
                 </div>
 
                 <div>
-                    <?php if (!$edit_product) { ?>
-                        <label>Auction Duration</label>
-                        <select name="duration_days">
-                            <option value="1">1 Day</option>
-                            <option value="3">3 Days</option>
-                            <option value="7" selected>7 Days</option>
-                            <option value="14">14 Days</option>
-                            <option value="30">30 Days</option>
-                        </select>
-                    <?php } else { ?>
-                        <label>Auction Status</label>
-                        <input type="text" disabled value="<?php echo htmlspecialchars($edit_auction['auction_status'] ?? 'active'); ?>">
-                    <?php } ?>
+                    <label>Auction Duration</label>
+                    <select name="duration_days">
+                        <option value="1">1 Day</option>
+                        <option value="3">3 Days</option>
+                        <option value="7" selected>7 Days</option>
+                        <option value="14">14 Days</option>
+                        <option value="30">30 Days</option>
+                    </select>
                 </div>
             </div>
 
             <label>Description</label>
-            <textarea name="description" rows="4" required><?php echo htmlspecialchars($edit_product['description'] ?? ''); ?></textarea>
+            <textarea name="description" rows="4" required></textarea>
 
             <label>Image URL (optional)</label>
-            <input type="text" name="image" value="<?php echo htmlspecialchars($edit_product['image'] ?? ''); ?>">
+            <input type="text" name="image">
 
-            <?php if ($edit_product) { ?>
-                <button type="submit" name="update_product">Update Product</button>
-            <?php } else { ?>
-                <button type="submit" name="add_product">Create Product</button>
-            <?php } ?>
+            <button type="submit" name="add_product">Create Product</button>
         </form>
 
         <p class="text-center"><a href="manage_products.php">Back to Products</a></p>
