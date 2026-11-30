@@ -81,6 +81,12 @@ if (!$isBuyer && !$isSeller) {
 }
 
 if (isset($_POST['update_delivery']) && $isSeller) {
+    if ($order['delivery_status'] === 'delivered') {
+        $_SESSION['error'] = "This order has already been delivered and cannot be updated.";
+        header("Location: order_details.php?order_id=" . $order_id);
+        exit();
+    }
+
     $courier = trim($_POST['courier_name']);
     $tracking = trim($_POST['tracking_number']);
     $new_status = trim($_POST['delivery_status']);
@@ -248,7 +254,7 @@ if (isset($_POST['update_delivery']) && $isSeller) {
                 </tr>
             </table>
 
-            <?php if ($isSeller) { ?>
+            <?php if ($isSeller && $order['delivery_status'] !== 'delivered') { ?>
                 <div class="card">
                     <h4>Update Shipping Tracking (Seller Action)</h4>
                     <form action="order_details.php?order_id=<?php echo $order_id; ?>" method="POST">
@@ -269,6 +275,8 @@ if (isset($_POST['update_delivery']) && $isSeller) {
                         <button type="submit" name="update_delivery">Update Delivery Status</button>
                     </form>
                 </div>
+            <?php } elseif ($isSeller && $order['delivery_status'] === 'delivered') { ?>
+                <p class="muted">This order has been delivered. Delivery details are now locked.</p>
             <?php } ?>
 
         <?php } else { ?>
