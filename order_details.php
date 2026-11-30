@@ -19,7 +19,6 @@ $success = $_SESSION['success'] ?? "";
 $error = $_SESSION['error'] ?? "";
 unset($_SESSION['success'], $_SESSION['error']);
 
-// Fetch full order information
 $sql = "SELECT o.*,
                ar.auction_id,
                ar.result_status,
@@ -81,7 +80,6 @@ if (!$isBuyer && !$isSeller) {
     die("Access denied. You are not associated with this order.");
 }
 
-// Handle Delivery Update by Seller
 if (isset($_POST['update_delivery']) && $isSeller) {
     $courier = trim($_POST['courier_name']);
     $tracking = trim($_POST['tracking_number']);
@@ -146,7 +144,6 @@ if (isset($_POST['update_delivery']) && $isSeller) {
             <div class="alert-error"><?php echo htmlspecialchars($error); ?></div>
         <?php } ?>
 
-        <!-- Order & Product Information -->
         <h4>Order Summary</h4>
         <table>
             <tr>
@@ -179,7 +176,6 @@ if (isset($_POST['update_delivery']) && $isSeller) {
             </tr>
         </table>
 
-        <!-- Payment Details -->
         <h4>Payment Details</h4>
         <?php if (!empty($order['payment_id'])) { ?>
             <table>
@@ -213,7 +209,6 @@ if (isset($_POST['update_delivery']) && $isSeller) {
             </p>
         <?php } ?>
 
-        <!-- Delivery & Shipping Details -->
         <h4>Delivery & Shipping Information</h4>
         <?php if (!empty($order['delivery_id'])) { ?>
             <table>
@@ -253,7 +248,6 @@ if (isset($_POST['update_delivery']) && $isSeller) {
                 </tr>
             </table>
 
-            <!-- Update Delivery Form for Seller -->
             <?php if ($isSeller) { ?>
                 <div class="card">
                     <h4>Update Shipping Tracking (Seller Action)</h4>

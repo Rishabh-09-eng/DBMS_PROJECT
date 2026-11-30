@@ -18,7 +18,6 @@ if ($target_id <= 0) {
 mysqli_begin_transaction($conn);
 
 try {
-    // 1. Identify the auction and product, ensuring caller is the seller
     $checkSql = "SELECT a.auction_id, a.auction_status, p.product_id, p.user_id 
                  FROM auctions a 
                  INNER JOIN products p ON a.product_id = p.product_id 
@@ -42,7 +41,6 @@ try {
         throw new Exception("This auction has already ended.");
     }
 
-    // 2. Fetch the highest bid
     $bidSql = "SELECT bid_id, user_id, bid_amount 
                FROM bids 
                WHERE auction_id = ? 
@@ -67,11 +65,9 @@ try {
         $result_status = 'unsold';
     }
 
-    // 3. Mark auction and product as ended
     mysqli_query($conn, "UPDATE auctions SET auction_status = 'ended' WHERE auction_id = $auction_id");
     mysqli_query($conn, "UPDATE products SET status = 'Ended' WHERE product_id = $product_id");
 
-    // 4. Insert into auction_results (ER: AUCTION produces AUCTION_RESULT)
     $stmtRes = mysqli_prepare($conn, "INSERT INTO auction_results (auction_id, winner_id, winning_bid_id, final_price, result_status, created_at) VALUES (?, ?, ?, ?, ?, NOW())");
     mysqli_stmt_bind_param($stmtRes, "iiids", $auction_id, $winner_id, $winning_bid_id, $final_price, $result_status);
     if (!mysqli_stmt_execute($stmtRes)) {
@@ -80,7 +76,6 @@ try {
     $result_id = mysqli_insert_id($conn);
     mysqli_stmt_close($stmtRes);
 
-    // 5. If sold, automatically GENERATE ORDER (ER: AUCTION_RESULT generates ORDER)
     if ($result_status === 'sold' && $winner_id && $final_price) {
         $order_status = 'pending';
         $stmtOrder = mysqli_prepare($conn, "INSERT INTO orders (result_id, buyer_id, total_amount, order_status, order_date) VALUES (?, ?, ?, ?, NOW())");

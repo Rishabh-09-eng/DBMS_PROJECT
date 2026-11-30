@@ -1,5 +1,3 @@
--- Online Auction System Database Dump
--- Matching ER Diagram: Users, Products, Auctions, Bids, Auction Results, Orders, Payments, Addresses, Deliveries
 
 SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
 START TRANSACTION;
@@ -10,15 +8,8 @@ SET time_zone = "+00:00";
 /*!40101 SET @OLD_COLLATION_CONNECTION=@@COLLATION_CONNECTION */;
 /*!40101 SET NAMES utf8mb4 */;
 
---
--- Database: `auction_system`
---
 
--- --------------------------------------------------------
 
---
--- Table structure for table `users`
---
 
 CREATE TABLE IF NOT EXISTS `users` (
   `user_id` int(11) NOT NULL AUTO_INCREMENT,
@@ -31,9 +22,6 @@ CREATE TABLE IF NOT EXISTS `users` (
   UNIQUE KEY `email` (`email`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
---
--- Table structure for table `products`
---
 
 CREATE TABLE IF NOT EXISTS `products` (
   `product_id` int(11) NOT NULL AUTO_INCREMENT,
@@ -49,9 +37,6 @@ CREATE TABLE IF NOT EXISTS `products` (
   KEY `user_id` (`user_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
---
--- Table structure for table `auctions`
---
 
 CREATE TABLE IF NOT EXISTS `auctions` (
   `auction_id` int(11) NOT NULL AUTO_INCREMENT,
@@ -66,9 +51,6 @@ CREATE TABLE IF NOT EXISTS `auctions` (
   KEY `product_id` (`product_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
---
--- Table structure for table `bids`
---
 
 CREATE TABLE IF NOT EXISTS `bids` (
   `bid_id` int(11) NOT NULL AUTO_INCREMENT,
@@ -83,9 +65,6 @@ CREATE TABLE IF NOT EXISTS `bids` (
   KEY `user_id` (`user_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
---
--- Table structure for table `auction_results`
---
 
 CREATE TABLE IF NOT EXISTS `auction_results` (
   `result_id` int(11) NOT NULL AUTO_INCREMENT,
@@ -101,9 +80,6 @@ CREATE TABLE IF NOT EXISTS `auction_results` (
   KEY `winning_bid_id` (`winning_bid_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
---
--- Table structure for table `addresses`
---
 
 CREATE TABLE IF NOT EXISTS `addresses` (
   `address_id` int(11) NOT NULL AUTO_INCREMENT,
@@ -118,9 +94,6 @@ CREATE TABLE IF NOT EXISTS `addresses` (
   KEY `user_id` (`user_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
---
--- Table structure for table `orders`
---
 
 CREATE TABLE IF NOT EXISTS `orders` (
   `order_id` int(11) NOT NULL AUTO_INCREMENT,
@@ -134,9 +107,6 @@ CREATE TABLE IF NOT EXISTS `orders` (
   KEY `buyer_id` (`buyer_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
---
--- Table structure for table `payments`
---
 
 CREATE TABLE IF NOT EXISTS `payments` (
   `payment_id` int(11) NOT NULL AUTO_INCREMENT,
@@ -152,9 +122,6 @@ CREATE TABLE IF NOT EXISTS `payments` (
   UNIQUE KEY `transaction_id` (`transaction_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
---
--- Table structure for table `deliveries`
---
 
 CREATE TABLE IF NOT EXISTS `deliveries` (
   `delivery_id` int(11) NOT NULL AUTO_INCREMENT,
@@ -171,9 +138,6 @@ CREATE TABLE IF NOT EXISTS `deliveries` (
   KEY `address_id` (`address_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
---
--- Constraints for dumped tables
---
 
 ALTER TABLE `products`
   ADD CONSTRAINT `fk_products_users` FOREIGN KEY (`user_id`) REFERENCES `users` (`user_id`) ON DELETE SET NULL ON UPDATE CASCADE;

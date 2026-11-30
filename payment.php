@@ -1,11 +1,14 @@
 <?php
 session_start();
 include 'includes/db.php';
+include 'includes/order_helpers.php';
 
 if (!isset($_SESSION['user_id'])) {
     header("Location: login.php");
     exit();
 }
+
+expire_overdue_orders($conn);
 
 $user_id = intval($_SESSION['user_id']);
 $order_id = isset($_GET['order_id']) ? intval($_GET['order_id']) : 0;
@@ -15,7 +18,6 @@ if ($order_id <= 0) {
     exit();
 }
 
-// Fetch order and product details
 $sql = "SELECT o.*,
                p.product_id,
                p.title AS product_title,
@@ -38,7 +40,6 @@ if (!$order) {
     exit();
 }
 
-// If already paid, redirect to order_details
 if ($order['order_status'] !== 'pending') {
     header("Location: order_details.php?order_id=" . $order_id);
     exit();
@@ -46,14 +47,12 @@ if ($order['order_status'] !== 'pending') {
 
 $error = "";
 
-// Fetch user's existing addresses
 $addrRes = mysqli_query($conn, "SELECT * FROM addresses WHERE user_id = $user_id ORDER BY address_id DESC");
 $userAddresses = [];
 while ($a = mysqli_fetch_assoc($addrRes)) {
     $userAddresses[] = $a;
 }
 
-// Process Payment Submission
 if (isset($_POST['process_payment'])) {
     $payment_method = trim($_POST['payment_method'] ?? 'Credit Card');
     $address_choice = $_POST['address_choice'] ?? 'new';
@@ -62,11 +61,9 @@ if (isset($_POST['process_payment'])) {
     mysqli_begin_transaction($conn);
 
     try {
-        // 1. Resolve delivery address
         if ($address_choice === 'existing' && !empty($_POST['selected_address_id'])) {
             $address_id = intval($_POST['selected_address_id']);
         } else {
-            // Validate & save new address
             $addr_line = trim($_POST['address_line'] ?? '');
             $city = trim($_POST['city'] ?? '');
             $state = trim($_POST['state'] ?? '');
@@ -90,7 +87,6 @@ if (isset($_POST['process_payment'])) {
             throw new Exception("A valid delivery address is required.");
         }
 
-        // 2. Insert into payments table (ER: ORDER has PAYMENT)
         $amount = floatval($order['total_amount']);
         $transaction_id = 'TXN-' . strtoupper(substr(md5(uniqid(mt_rand(), true)), 0, 12));
         $payment_status = 'completed';
@@ -104,7 +100,6 @@ if (isset($_POST['process_payment'])) {
         $payment_id = mysqli_insert_id($conn);
         mysqli_stmt_close($stmtPay);
 
-        // 3. Insert into deliveries table (ER: ORDER has DELIVERY, ADDRESS used for DELIVERY)
         $courier_name = 'FedEx Express';
         $tracking_number = 'TRK-' . strtoupper(bin2hex(random_bytes(4))) . rand(100, 999);
         $delivery_status = 'processing';
@@ -117,7 +112,6 @@ if (isset($_POST['process_payment'])) {
         $delivery_id = mysqli_insert_id($conn);
         mysqli_stmt_close($stmtDel);
 
-        // 4. Update order status to 'paid'
         mysqli_query($conn, "UPDATE orders SET order_status = 'paid' WHERE order_id = $order_id");
 
         mysqli_commit($conn);
@@ -159,17 +153,16 @@ if (isset($_POST['process_payment'])) {
             <div class="alert-error"><?php echo htmlspecialchars($error); ?></div>
         <?php } ?>
 
-        <!-- Order Summary Card -->
         <div class="card">
             <h4>Order Summary</h4>
             <p><b>Product:</b> <?php echo htmlspecialchars($order['product_title']); ?> (<?php echo htmlspecialchars($order['category']); ?>)</p>
             <p><b>Seller:</b> <?php echo htmlspecialchars($order['seller_name'] ?? 'Seller'); ?></p>
             <p><b>Total Amount to Pay:</b> <b>$<?php echo number_format($order['total_amount'], 2); ?></b></p>
+            <p><b>Payment Deadline:</b> <?php echo date('Y-m-d H:i', get_payment_deadline_timestamp($order['order_date'])); ?> (within <?php echo PAYMENT_DEADLINE_HOURS; ?> hours of winning)</p>
         </div>
 
         <form action="payment.php?order_id=<?php echo $order_id; ?>" method="POST">
 
-            <!-- Section 1: Delivery Address -->
             <div class="card">
                 <h4>1. Delivery Address</h4>
 
@@ -228,7 +221,6 @@ if (isset($_POST['process_payment'])) {
                 </div>
             </div>
 
-            <!-- Section 2: Payment Details -->
             <div class="card">
                 <h4>2. Payment Method</h4>
 
@@ -242,7 +234,6 @@ if (isset($_POST['process_payment'])) {
                 </select>
             </div>
 
-            <!-- Pay button -->
             <button type="submit" name="process_payment">
                 Confirm & Pay $<?php echo number_format($order['total_amount'], 2); ?>
             </button>

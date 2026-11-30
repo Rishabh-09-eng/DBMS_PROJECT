@@ -12,10 +12,8 @@ $error = $_SESSION['error'] ?? "";
 $success = $_SESSION['success'] ?? "";
 unset($_SESSION['error'], $_SESSION['success']);
 
-// Handle Delete Listing
 if (isset($_GET['delete'])) {
     $delete_id = intval($_GET['delete']);
-    // Check ownership
     $chk = mysqli_query($conn, "SELECT product_id FROM products WHERE product_id = $delete_id AND user_id = $user_id");
     if ($chk && mysqli_num_rows($chk) > 0) {
         mysqli_query($conn, "DELETE FROM products WHERE product_id = $delete_id");
@@ -25,7 +23,6 @@ if (isset($_GET['delete'])) {
     }
 }
 
-// Fetch all listings owned by user with their auction, bid, and order info
 $sql = "SELECT p.product_id,
                p.title,
                p.category,

@@ -5,7 +5,6 @@ include 'includes/db.php';
 $categoryFilter = isset($_GET['category']) ? trim($_GET['category']) : '';
 $searchFilter = isset($_GET['search']) ? trim($_GET['search']) : '';
 
-// Build query joining auctions, products, users, and bids
 $sql = "SELECT a.auction_id,
                a.starting_price,
                a.minimum_increment,

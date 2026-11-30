@@ -10,7 +10,6 @@ body {
     min-height: 100vh;
 }
 
-/* Navbar */
 .navbar {
     background: #1e293b;
     color: white;
@@ -51,7 +50,6 @@ body {
     font-size: 14px;
 }
 
-/* Containers */
 .container {
     background: white;
     padding: 25px 30px;
@@ -76,7 +74,6 @@ body {
     box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
 }
 
-/* Page Header */
 .page-header {
     display: flex;
     justify-content: space-between;
@@ -88,7 +85,6 @@ body {
     margin: 0;
 }
 
-/* Headings & Text */
 h1, h2, h3, h4 {
     margin-top: 0;
     color: #111;
@@ -129,7 +125,6 @@ p {
     cursor: pointer;
 }
 
-/* Forms */
 label {
     display: block;
     margin-top: 14px;
@@ -168,7 +163,6 @@ textarea {
     min-width: 160px;
 }
 
-/* Links */
 a {
     color: #2563eb;
     text-decoration: none;
@@ -178,7 +172,6 @@ a:hover {
     text-decoration: underline;
 }
 
-/* Tables */
 table {
     width: 100%;
     border-collapse: collapse;
@@ -204,7 +197,6 @@ tr:nth-child(even) {
     background-color: #fafafa;
 }
 
-/* Cards */
 .card {
     background: #fafafa;
     border: 1px solid #e2e8f0;
@@ -213,7 +205,6 @@ tr:nth-child(even) {
     margin-bottom: 15px;
 }
 
-/* Filter / Search Bar */
 .filter-bar {
     display: flex;
     align-items: center;
@@ -229,7 +220,6 @@ tr:nth-child(even) {
     min-width: 180px;
 }
 
-/* Alerts */
 .alert-success {
     background: #dcfce7;
     color: #166534;
@@ -260,7 +250,6 @@ tr:nth-child(even) {
     font-size: 14px;
 }
 
-/* Hero section */
 .hero {
     text-align: center;
     padding: 60px 20px;
