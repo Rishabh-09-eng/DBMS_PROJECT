@@ -138,7 +138,6 @@ $result = mysqli_query($conn, $sql);
                             <?php } ?>
 
                             <?php if ($auction_status === 'active') { ?>
-                                <a href="products.php?edit=<?php echo $pid; ?>">Edit</a> |
                                 <a href="end_auction.php?id=<?php echo $auction_id ?? $pid; ?>" onclick="return confirm('End this auction now?');">End Auction</a> |
                             <?php } ?>
 
