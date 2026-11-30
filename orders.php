@@ -145,7 +145,11 @@ $resSeller = mysqli_query($conn, $sqlSeller);
                             <?php echo !empty($sOrd['delivery_status']) ? htmlspecialchars(ucfirst($sOrd['delivery_status'])) : 'Not Created'; ?>
                         </td>
                         <td>
-                            <a href="order_details.php?order_id=<?php echo $sOrd['order_id']; ?>">Manage Delivery</a>
+                            <?php if ($sOrd['delivery_status'] === 'delivered' || $sOrd['order_status'] === 'completed') { ?>
+                                <a href="order_details.php?order_id=<?php echo $sOrd['order_id']; ?>">View Details</a>
+                            <?php } else { ?>
+                                <a href="order_details.php?order_id=<?php echo $sOrd['order_id']; ?>">Manage Delivery</a>
+                            <?php } ?>
                         </td>
                     </tr>
                 <?php } ?>
