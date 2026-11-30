@@ -9,7 +9,6 @@ if (!isset($_SESSION['user_id'])) {
 
 $user_id = intval($_SESSION['user_id']);
 $error = "";
-$success = "";
 
 if (isset($_POST['add_product'])) {
     $title = trim($_POST['title']);
@@ -49,17 +48,6 @@ if (isset($_POST['add_product'])) {
             mysqli_stmt_close($stmt);
         }
     }
-}
-
-if (isset($_GET['delete'])) {
-    $delete_id = intval($_GET['delete']);
-    $stmt = mysqli_prepare($conn, "DELETE FROM products WHERE product_id = ? AND user_id = ?");
-    mysqli_stmt_bind_param($stmt, "ii", $delete_id, $user_id);
-    mysqli_stmt_execute($stmt);
-    mysqli_stmt_close($stmt);
-
-    header("Location: manage_products.php");
-    exit();
 }
 ?>
 <!DOCTYPE html>
