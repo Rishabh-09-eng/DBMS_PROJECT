@@ -11,7 +11,6 @@ $user_id = intval($_SESSION['user_id']);
 $error = "";
 $success = "";
 
-// Handle Add Address
 if (isset($_POST['add_address'])) {
     $address_line = trim($_POST['address_line']);
     $city = trim($_POST['city']);
@@ -33,10 +32,8 @@ if (isset($_POST['add_address'])) {
     }
 }
 
-// Handle Delete Address
 if (isset($_GET['delete'])) {
     $delete_id = intval($_GET['delete']);
-    // Check if address is being used by an active delivery
     $chk = mysqli_query($conn, "SELECT delivery_id FROM deliveries WHERE address_id = $delete_id");
     if ($chk && mysqli_num_rows($chk) > 0) {
         $error = "Cannot delete this address because it is associated with an active delivery.";
@@ -52,7 +49,6 @@ if (isset($_GET['delete'])) {
     }
 }
 
-// Fetch user's addresses
 $stmt = mysqli_prepare($conn, "SELECT * FROM addresses WHERE user_id = ? ORDER BY address_id DESC");
 mysqli_stmt_bind_param($stmt, "i", $user_id);
 mysqli_stmt_execute($stmt);
@@ -84,7 +80,6 @@ $res = mysqli_stmt_get_result($stmt);
             <div class="alert-error"><?php echo htmlspecialchars($error); ?></div>
         <?php } ?>
 
-        <!-- Saved Addresses -->
         <h4>Saved Addresses</h4>
         <?php if ($res && mysqli_num_rows($res) > 0) { ?>
             <table>
@@ -113,7 +108,6 @@ $res = mysqli_stmt_get_result($stmt);
             <p class="muted">No shipping addresses saved yet. Add one below.</p>
         <?php } ?>
 
-        <!-- Add Address Form -->
         <div class="card">
             <h4>Add New Shipping Address</h4>
             <form action="addresses.php" method="POST">

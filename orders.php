@@ -1,15 +1,17 @@
 <?php
 session_start();
 include 'includes/db.php';
+include 'includes/order_helpers.php';
 
 if (!isset($_SESSION['user_id'])) {
     header("Location: login.php");
     exit();
 }
 
+expire_overdue_orders($conn);
+
 $user_id = intval($_SESSION['user_id']);
 
-// 1. Fetch orders where user is buyer (won items)
 $sqlBuyer = "SELECT o.order_id,
                     o.total_amount,
                     o.order_status,
@@ -30,7 +32,6 @@ $sqlBuyer = "SELECT o.order_id,
              ORDER BY o.order_id DESC";
 $resBuyer = mysqli_query($conn, $sqlBuyer);
 
-// 2. Fetch orders where user is seller (items sold to winners)
 $sqlSeller = "SELECT o.order_id,
                      o.total_amount,
                      o.order_status,
@@ -86,9 +87,22 @@ $resSeller = mysqli_query($conn, $sqlSeller);
                         <td><?php echo htmlspecialchars($ord['seller_name'] ?? 'Seller'); ?></td>
                         <td>$<?php echo number_format($ord['total_amount'], 2); ?></td>
                         <td><?php echo date('Y-m-d', strtotime($ord['order_date'])); ?></td>
-                        <td><?php echo htmlspecialchars(ucfirst($ord['order_status'])); ?></td>
                         <td>
-                            <?php echo !empty($ord['delivery_status']) ? htmlspecialchars(ucfirst($ord['delivery_status'])) : 'Pending Payment'; ?>
+                            <?php echo htmlspecialchars(ucfirst($ord['order_status'])); ?>
+                            <?php if ($ord['order_status'] === 'pending') { ?>
+                                <br><small>Pay by <?php echo date('Y-m-d H:i', get_payment_deadline_timestamp($ord['order_date'])); ?></small>
+                            <?php } ?>
+                        </td>
+                        <td>
+                            <?php
+                            if (!empty($ord['delivery_status'])) {
+                                echo htmlspecialchars(ucfirst($ord['delivery_status']));
+                            } elseif ($ord['order_status'] === 'expired') {
+                                echo 'Expired (Unpaid)';
+                            } else {
+                                echo 'Pending Payment';
+                            }
+                            ?>
                             <?php if (!empty($ord['tracking_number'])) { ?>
                                 <br><small>Tracking: <?php echo htmlspecialchars($ord['tracking_number']); ?></small>
                             <?php } ?>
@@ -107,7 +121,6 @@ $resSeller = mysqli_query($conn, $sqlSeller);
             <p class="muted text-center">You have not won any auctions yet.</p>
         <?php } ?>
 
-        <!-- Seller orders section -->
         <?php if ($resSeller && mysqli_num_rows($resSeller) > 0) { ?>
             <h3>Orders for Items You Sold</h3>
 

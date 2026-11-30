@@ -1,19 +1,17 @@
 <?php
 session_start();
 include 'includes/db.php';
+include 'includes/order_helpers.php';
 
-// Accept auction_id or fallback id (can be auction_id or product_id)
 $auction_id = 0;
 if (isset($_GET['auction_id'])) {
     $auction_id = intval($_GET['auction_id']);
 } elseif (isset($_GET['id'])) {
     $param_id = intval($_GET['id']);
-    // Check if param_id matches an auction_id directly
     $chk = mysqli_query($conn, "SELECT auction_id FROM auctions WHERE auction_id = $param_id");
     if ($chk && mysqli_num_rows($chk) > 0) {
         $auction_id = $param_id;
     } else {
-        // Fallback: check if param_id matches a product_id
         $chk2 = mysqli_query($conn, "SELECT auction_id FROM auctions WHERE product_id = $param_id ORDER BY auction_id DESC LIMIT 1");
         if ($chk2 && ($row2 = mysqli_fetch_assoc($chk2))) {
             $auction_id = intval($row2['auction_id']);
@@ -26,7 +24,6 @@ if ($auction_id <= 0) {
     exit();
 }
 
-// Fetch auction and product details
 $sql = "SELECT a.*,
                p.product_id,
                p.title,
@@ -50,10 +47,10 @@ if (!$auction) {
 
 $product_id = $auction['product_id'];
 $isSeller = isset($_SESSION['user_id']) && ($_SESSION['user_id'] == $auction['seller_id']);
+$pending_orders = isset($_SESSION['user_id']) ? get_unpaid_pending_orders($conn, intval($_SESSION['user_id'])) : [];
 $msg_success = "";
 $msg_error = "";
 
-// Check highest bid currently
 $bid_query = "SELECT b.bid_id, b.bid_amount, b.bid_time, b.user_id, u.name AS bidder_name 
               FROM bids b 
               INNER JOIN users u ON b.user_id = u.user_id 
@@ -67,14 +64,12 @@ $has_bids = ($highest_bid !== null);
 $current_price = $has_bids ? floatval($highest_bid['bid_amount']) : floatval($auction['starting_price']);
 $min_increment = floatval($auction['minimum_increment']) > 0 ? floatval($auction['minimum_increment']) : 1.00;
 
-// Calculate minimum required next bid
 if ($has_bids) {
     $min_next_bid = $current_price + $min_increment;
 } else {
     $min_next_bid = floatval($auction['starting_price']);
 }
 
-// Process bid submission
 if (isset($_POST['place_bid'])) {
     if (!isset($_SESSION['user_id'])) {
         header("Location: login.php");
@@ -88,17 +83,17 @@ if (isset($_POST['place_bid'])) {
         $msg_error = "This auction is closed.";
     } elseif ($bidder_id == $auction['seller_id']) {
         $msg_error = "You cannot bid on your own listing.";
+    } elseif (!empty($pending_orders)) {
+        $msg_error = "You have " . count($pending_orders) . " unpaid won order(s). Please complete payment before placing new bids.";
     } elseif ($bid_amount < $min_next_bid) {
         $msg_error = "Your bid must be at least $" . number_format($min_next_bid, 2) . ".";
     } else {
-        // Insert into bids table with both auction_id and product_id
         $stmt = mysqli_prepare($conn, "INSERT INTO bids (auction_id, product_id, user_id, bid_amount, bid_time) VALUES (?, ?, ?, ?, NOW())");
         mysqli_stmt_bind_param($stmt, "iiid", $auction_id, $product_id, $bidder_id, $bid_amount);
 
         if (mysqli_stmt_execute($stmt)) {
             $msg_success = "Your bid of $" . number_format($bid_amount, 2) . " was placed successfully!";
 
-            // Refresh highest bid info
             $bid_res = mysqli_query($conn, $bid_query);
             $highest_bid = mysqli_fetch_assoc($bid_res);
             $has_bids = true;
@@ -111,7 +106,6 @@ if (isset($_POST['place_bid'])) {
     }
 }
 
-// Fetch all bids for bid history table
 $history_sql = "SELECT b.bid_amount, b.bid_time, u.name AS bidder_name 
                 FROM bids b 
                 INNER JOIN users u ON b.user_id = u.user_id 
@@ -120,7 +114,6 @@ $history_sql = "SELECT b.bid_amount, b.bid_time, u.name AS bidder_name
 $history_res = mysqli_query($conn, $history_sql);
 $total_bids = mysqli_num_rows($history_res);
 
-// Fetch auction result if ended
 $auction_result = null;
 if ($auction['auction_status'] !== 'active') {
     $resSql = "SELECT ar.*, u.name AS winner_name 
@@ -207,13 +200,21 @@ if ($auction['auction_status'] !== 'active') {
             </tr>
         </table>
 
-        <!-- Bidding section -->
         <?php if ($auction['auction_status'] === 'active') { ?>
             <?php if (!isset($_SESSION['user_id'])) { ?>
                 <p>You must <a href="login.php">login</a> to place a bid.</p>
             <?php } elseif ($isSeller) { ?>
                 <div class="alert-info">
                     You are the seller of this item. You can end this auction from <a href="manage_products.php">Products</a>.
+                </div>
+            <?php } elseif (!empty($pending_orders)) { ?>
+                <div class="alert-error">
+                    You have <b><?php echo count($pending_orders); ?></b> unpaid won order(s). You cannot place new bids until you complete payment.
+                    <?php if (count($pending_orders) === 1) { ?>
+                        <a href="payment.php?order_id=<?php echo intval($pending_orders[0]['order_id']); ?>"><b>Pay Order #<?php echo intval($pending_orders[0]['order_id']); ?> Now</b></a>
+                    <?php } else { ?>
+                        <a href="orders.php"><b>Go to My Orders</b></a>
+                    <?php } ?>
                 </div>
             <?php } else { ?>
                 <div class="card">
@@ -227,7 +228,6 @@ if ($auction['auction_status'] !== 'active') {
             <?php } ?>
         <?php } ?>
 
-        <!-- Bid history table -->
         <h4>Bid History (<?php echo $total_bids; ?>)</h4>
         <?php if ($total_bids > 0) { ?>
             <table>

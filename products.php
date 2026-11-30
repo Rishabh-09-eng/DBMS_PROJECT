@@ -11,7 +11,6 @@ $user_id = intval($_SESSION['user_id']);
 $error = "";
 $success = "";
 
-// Handle Add Product
 if (isset($_POST['add_product'])) {
     $title = trim($_POST['title']);
     $category = trim($_POST['category']);
@@ -28,7 +27,6 @@ if (isset($_POST['add_product'])) {
     } else {
         mysqli_begin_transaction($conn);
         try {
-            // 1. Insert into products
             $stmt = mysqli_prepare($conn, "INSERT INTO products (user_id, title, category, price, description, image, status) VALUES (?, ?, ?, ?, ?, ?, ?)");
             mysqli_stmt_bind_param($stmt, "issdsss", $user_id, $title, $category, $price, $description, $image, $status);
             if (!mysqli_stmt_execute($stmt)) {
@@ -37,7 +35,6 @@ if (isset($_POST['add_product'])) {
             $product_id = mysqli_insert_id($conn);
             mysqli_stmt_close($stmt);
 
-            // 2. Insert into auctions
             $stmtAuc = mysqli_prepare($conn, "INSERT INTO auctions (product_id, starting_price, minimum_increment, start_time, end_time, auction_status) VALUES (?, ?, ?, NOW(), ?, 'active')");
             mysqli_stmt_bind_param($stmtAuc, "idds", $product_id, $price, $min_increment, $end_time);
             if (!mysqli_stmt_execute($stmtAuc)) {
@@ -56,7 +53,6 @@ if (isset($_POST['add_product'])) {
     }
 }
 
-// Handle Update Product
 if (isset($_POST['update_product'])) {
     $product_id = intval($_POST['product_id']);
     $title = trim($_POST['title']);
@@ -78,7 +74,6 @@ if (isset($_POST['update_product'])) {
             }
             mysqli_stmt_close($stmt);
 
-            // Also update auction starting_price and minimum_increment if auction is still active
             $stmtAuc = mysqli_prepare($conn, "UPDATE auctions SET starting_price = ?, minimum_increment = ? WHERE product_id = ? AND auction_status = 'active'");
             mysqli_stmt_bind_param($stmtAuc, "ddi", $price, $min_increment, $product_id);
             mysqli_stmt_execute($stmtAuc);
@@ -95,7 +90,6 @@ if (isset($_POST['update_product'])) {
     }
 }
 
-// Handle Delete Product
 if (isset($_GET['delete'])) {
     $delete_id = intval($_GET['delete']);
     $stmt = mysqli_prepare($conn, "DELETE FROM products WHERE product_id = ? AND user_id = ?");
@@ -107,7 +101,6 @@ if (isset($_GET['delete'])) {
     exit();
 }
 
-// Fetch product for editing if ?edit=
 $edit_product = null;
 $edit_auction = null;
 

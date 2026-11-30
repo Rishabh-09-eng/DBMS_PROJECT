@@ -16,7 +16,6 @@ if (isset($_POST['register'])) {
     } elseif ($password !== $confirm_password) {
         $error = "Passwords do not match!";
     } else {
-        // Check if email already registered
         $chk = mysqli_prepare($conn, "SELECT user_id FROM users WHERE email = ?");
         mysqli_stmt_bind_param($chk, "s", $email);
         mysqli_stmt_execute($chk);
